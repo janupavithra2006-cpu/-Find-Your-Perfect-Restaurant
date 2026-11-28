@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find Your Perfect Restaurant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='task2_style.css') }}">
+</head>
+<body>
+
+  <!-- ========================================================================
+       5-SECOND RESTAURANT HERO LOADING SCREEN
+       ======================================================================== -->
+  <div id="splash-screen">
+    <div class="splash-content">
+      <div class="splash-ornament">🍽️</div>
+      <h1 class="splash-title">Find Your Perfect Restaurant</h1>
+      <p class="splash-subtitle">Discover restaurants that match your taste, budget and preferences.</p>
+
+      <div class="progress-track">
+        <div class="progress-bar-fill" id="splash-progress"></div>
+      </div>
+      <div class="splash-timer">Opening dashboard in <span id="splash-counter">5</span>s...</div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN DASHBOARD (COHESIVE RESTAURANT GLASSMORPHISM DESIGN)
+       ======================================================================== -->
+  <div id="main-content" style="opacity: 0; transition: opacity 0.5s ease;">
+    
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-brand-wrap">
+        <div class="header-icon">🍽️</div>
+        <span class="header-title">Find Your Perfect Restaurant</span>
+      </div>
+      <div class="header-status-pill">
+        <span>✨</span>
+        <span>Content-Based ML Recommender</span>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- LEFT SIDEBAR: SEPARATED OPTIONS IN GLASS CARD -->
+      <aside class="sidebar-glass-card">
+        
+        <!-- 3 Distinct Mode Options -->
+        <div class="mode-tabs">
+          <button type="button" class="tab-btn active" id="tab-all-restaurants" onclick="switchOption('all')">
+            <span>📋 All Restaurants</span>
+            <span class="tab-badge">{{ total_restaurants_count }}</span>
+          </button>
+          
+          <button type="button" class="tab-btn" id="tab-search-bar" onclick="switchOption('search')">
+            <span>🔍 Search Bar</span>
+            <span class="tab-badge">In Words</span>
+          </button>
+          
+          <button type="button" class="tab-btn" id="tab-preferences" onclick="switchOption('preferences')">
+            <span>⚙️ Preferences</span>
+            <span class="tab-badge">Filters</span>
+          </button>
+        </div>
+
+        <!-- OPTION 1: ALL RESTAURANTS SEARCH / BROWSE -->
+        <div id="section-all" class="option-section active">
+          <h3 class="section-label-header">All Restaurants</h3>
+          <p class="section-label-sub">Browse all verified restaurants in the dataset or search by name, city, or cuisine.</p>
+
+          <div class="form-field">
+            <label class="field-label" for="all-search-input">Quick Search</label>
+            <input type="text" id="all-search-input" class="field-input" placeholder="Type restaurant name, city, or cuisine...">
+          </div>
+
+          <button type="button" class="btn-gold-action" id="btn-browse-all" onclick="loadAllRestaurants(1)">
+            Browse All Restaurants
+          </button>
+        </div>
+
+        <!-- OPTION 2: SEARCH BAR (NATURAL LANGUAGE) -->
+        <div id="section-search" class="option-section">
+          <h3 class="section-label-header">Search in Your Words</h3>
+          <p class="section-label-sub">Enter your budget, desired food, or rating in plain words.</p>
+
+          <form id="form-natural-search" onsubmit="event.preventDefault(); submitNaturalSearch();">
+            <div class="form-field">
+              <label class="field-label" for="natural-query-input">Describe what you are looking for</label>
+              <textarea id="natural-query-input" class="field-input textarea-query" placeholder="e.g. I want South Indian food, my budget is ₹300, and I prefer highly rated restaurants.">I want South Indian food, my budget is ₹300, and I prefer highly rated restaurants.</textarea>
+            </div>
+
+            <button type="submit" class="btn-gold-action">
+              <span>Find Matching Restaurants</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- OPTION 3: PREFERENCES & DETAILED FILTERS -->
+        <div id="section-preferences" class="option-section">
+          <h3 class="section-label-header">Preferences</h3>
+          <p class="section-label-sub">Select your country, city, available restaurants, budget, and ratings.</p>
+
+          <form id="form-preferences" onsubmit="event.preventDefault(); submitPreferences();">
+            <!-- Country Dropdown -->
+            <div class="form-field">
+              <label class="field-label" for="pref-country">Country</label>
+              <select id="pref-country" class="field-select">
+                <option value="All">All Countries</option>
+                {% for country in countries %}
+                  <option value="{{ country }}" {% if country == 'India' %}selected{% endif %}>{{ country }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- City Dropdown -->
+            <div class="form-field">
+              <label class="field-label" for="pref-city">City</label>
+              <select id="pref-city" class="field-select">
+                <option value="">All Cities</option>
+              </select>
+            </div>
+
+            <!-- Restaurant in selected city -->
+            <div class="form-field">
+              <label class="field-label" for="pref-restaurant">Available Restaurant in City</label>
+              <select id="pref-restaurant" class="field-select">
+                <option value="">All Restaurants in City</option>
+              </select>
+            </div>
+
+            <!-- Cuisine -->
+            <div class="form-field">
+              <label class="field-label" for="pref-cuisine">Preferred Cuisine</label>
+              <input type="text" id="pref-cuisine" class="field-input" placeholder="e.g. South Indian, Chinese, Italian" value="South Indian">
+            </div>
+
+            <!-- Budget & Rating -->
+            <div class="row-2col">
+              <div class="form-field">
+                <label class="field-label" for="pref-price">Budget Tier</label>
+                <select id="pref-price" class="field-select">
+                  <option value="Any">Any Budget</option>
+                  <option value="1">Tier 1 (₹100–₹350)</option>
+                  <option value="2">Tier 2 (₹400–₹700)</option>
+                  <option value="3">Tier 3 (₹800–₹1400)</option>
+                  <option value="4">Tier 4 (Luxury)</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="pref-rating">Rating</label>
+                <select id="pref-rating" class="field-select">
+                  <option value="0.0">Any Rating</option>
+                  <option value="3.5">3.5 or above</option>
+                  <option value="4.0" selected>4.0 or above</option>
+                  <option value="4.5">4.5 or above</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-gold-action">
+              <span>Filter &amp; Recommend</span>
+            </button>
+          </form>
+        </div>
+
+      </aside>
+
+      <!-- RIGHT RESULTS GLASS CARD -->
+      <main class="results-glass-card">
+        
+        <div class="results-header-bar">
+          <h2 class="results-title" id="results-title">All Restaurants</h2>
+          <span class="results-badge" id="results-badge">Loading...</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="restaurants-table">
+            <thead id="table-head">
+              <!-- Dynamically structured depending on mode -->
+            </thead>
+            <tbody id="table-body">
+              <!-- Populated via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination for All Restaurants -->
+        <div class="pagination-row" id="pagination-controls" style="display: none;">
+          <button type="button" class="btn-page" id="btn-prev-page" onclick="changePage(-1)">&larr; Previous</button>
+          <span id="page-indicator" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Page 1</span>
+          <button type="button" class="btn-page" id="btn-next-page" onclick="changePage(1)">Next &rarr;</button>
+        </div>
+
+        <!-- Empty State Handling -->
+        <div id="empty-state" class="empty-view" style="display: none;">
+          <h3 style="color: #FFFFFF;">No matching restaurants found in Dataset .csv</h3>
+          <p style="font-size: 14px; margin-top: 6px; color: var(--text-muted);">
+            Try choosing 'All Cities' or broadening your budget and rating preferences.
+          </p>
+        </div>
+
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    const countryCitiesMap = {{ country_cities_map | tojson }};
+    let currentMode = 'all';
+    let currentPage = 1;
+    let totalPages = 1;
+
+    // 1. 5-Second Splash Loading Animation
+    const splashScreen = document.getElementById('splash-screen');
+    const splashProgress = document.getElementById('splash-progress');
+    const splashCounter = document.getElementById('splash-counter');
+    const mainContent = document.getElementById('main-content');
+
+    const DURATION = 5;
+    let ticks = 0;
+    const intervalMs = 100;
+    const totalTicks = (DURATION * 1000) / intervalMs;
+
+    const timer = setInterval(() => {
+      ticks++;
+      const pct = (ticks / totalTicks) * 100;
+      splashProgress.style.width = pct + '%';
+      splashCounter.textContent = Math.max(0, Math.ceil(DURATION - (ticks * intervalMs) / 1000));
+
+      if (ticks >= totalTicks) {
+        clearInterval(timer);
+        splashScreen.style.opacity = '0';
+        splashScreen.style.visibility = 'hidden';
+        setTimeout(() => {
+          splashScreen.style.display = 'none';
+          mainContent.style.opacity = '1';
+          initCities('India');
+          loadAllRestaurants(1); // Load All Restaurants initially without match score
+        }, 500);
+      }
+    }, intervalMs);
+
+    // 2. Tabbed Options Switcher
+    function switchOption(mode) {
+      currentMode = mode;
+      
+      document.getElementById('tab-all-restaurants').classList.toggle('active', mode === 'all');
+      document.getElementById('tab-search-bar').classList.toggle('active', mode === 'search');
+      document.getElementById('tab-preferences').classList.toggle('active', mode === 'preferences');
+
+      document.getElementById('section-all').classList.toggle('active', mode === 'all');
+      document.getElementById('section-search').classList.toggle('active', mode === 'search');
+      document.getElementById('section-preferences').classList.toggle('active', mode === 'preferences');
+
+      if (mode === 'all') {
+        loadAllRestaurants(1);
+      } else if (mode === 'search') {
+        submitNaturalSearch();
+      } else if (mode === 'preferences') {
+        submitPreferences();
+      }
+    }
+
+    // 3. Cascading Dropdowns: Country -> City -> Restaurants
+    const prefCountry = document.getElementById('pref-country');
+    const prefCity = document.getElementById('pref-city');
+    const prefRest = document.getElementById('pref-restaurant');
+
+    function initCities(country) {
+      prefCity.innerHTML = '<option value="">All Cities</option>';
+      prefRest.innerHTML = '<option value="">All Restaurants in City</option>';
+      if (country && country !== 'All' && countryCitiesMap[country]) {
+        countryCitiesMap[country].forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          prefCity.appendChild(opt);
+        });
+      }
+    }
+
+    prefCountry.addEventListener('change', function() {
+      initCities(this.value);
+    });
+
+    prefCity.addEventListener('change', async function() {
+      const city = this.value;
+      prefRest.innerHTML = '<option value="">All Restaurants in City</option>';
+      if (city) {
+        try {
+          const res = await fetch(`/api/restaurants/by_city?city=${encodeURIComponent(city)}`);
+          const data = await res.json();
+          if (data.status === 'success' && data.restaurants) {
+            data.restaurants.forEach(restName => {
+              const opt = document.createElement('option');
+              opt.value = restName;
+              opt.textContent = restName;
+              prefRest.appendChild(opt);
+            });
+          }
+        } catch (e) {
+          console.error("Error fetching city restaurants:", e);
+        }
+      }
+    });
+
+    // 4. OPTION 1: Load All Restaurants (NO percentage column here)
+    async function loadAllRestaurants(page = 1) {
+      currentPage = page;
+      const searchKeyword = document.getElementById('all-search-input').value.trim();
+      document.getElementById('results-title').textContent = "All Restaurants";
+      document.getElementById('results-badge').textContent = "Loading...";
+
+      try {
+        const res = await fetch(`/api/restaurants/all?page=${page}&per_page=50&search=${encodeURIComponent(searchKeyword)}`);
+        const data = await res.json();
+        totalPages = data.total_pages || 1;
+
+        // Render Clean Headers (WITHOUT Match Score)
+        document.getElementById('table-head').innerHTML = `
+          <tr>
+            <th style="width: 38%;">Restaurant</th>
+            <th style="width: 38%;">Cuisine</th>
+            <th style="width: 12%;">Cost for Two</th>
+            <th style="width: 12%;">Rating</th>
+          </tr>
+        `;
+
+        const tbody = document.getElementById('table-body');
+        const emptyState = document.getElementById('empty-state');
+        tbody.innerHTML = '';
+
+        if (!data.results || data.results.length === 0) {
+          emptyState.style.display = 'block';
+          document.getElementById('results-badge').textContent = '0 Places';
+          document.getElementById('pagination-controls').style.display = 'none';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        document.getElementById('results-badge').textContent = `${data.total_count} Verified Restaurants`;
+
+        data.results.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <div class="res-title">${item.restaurant_name}</div>
+              <div class="res-subtitle">📍 ${item.locality}, ${item.city} (${item.country})</div>
+            </td>
+            <td>
+              <div class="res-cuisines-text">${item.cuisines}</div>
+            </td>
+            <td>
+              <span style="font-weight: 600; color: #FFFFFF;">${item.avg_cost_for_two}</span>
+            </td>
+            <td>
+              <span class="rating-tag">⭐ ${item.aggregate_rating.toFixed(1)}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Setup Pagination Controls
+        document.getElementById('pagination-controls').style.display = totalPages > 1 ? 'flex' : 'none';
+        document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${totalPages}`;
+        document.getElementById('btn-prev-page').disabled = currentPage <= 1;
+        document.getElementById('btn-next-page').disabled = currentPage >= totalPages;
+
+      } catch (err) {
+        console.error("Error loading all restaurants:", err);
+      }
+    }
+
+    function changePage(delta) {
+      const nextPage = currentPage + delta;
+      if (nextPage >= 1 && nextPage <= totalPages) {
+        loadAllRestaurants(nextPage);
+      }
+    }
+
+    document.getElementById('all-search-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        loadAllRestaurants(1);
+      }
+    });
+
+    // 5. OPTION 2: Natural Language Search
+    async function submitNaturalSearch() {
+      const query = document.getElementById('natural-query-input').value.trim();
+      runRecommendationSearch({ natural_query: query }, "Search Results");
+    }
+
+    // 6. OPTION 3: Preferences Filter Search
+    async function submitPreferences() {
+      const payload = {
+        country: prefCountry.value,
+        city: prefCity.value,
+        selected_restaurant: prefRest.value,
+        cuisines: document.getElementById('pref-cuisine').value.trim(),
+        price_range: document.getElementById('pref-price').value,
+        min_rating: parseFloat(document.getElementById('pref-rating').value)
+      };
+      runRecommendationSearch(payload, "Recommended Restaurants");
+    }
+
+    // 7. Core Recommendation Caller (Calculates and displays Match Score % ONLY here)
+    async function runRecommendationSearch(payload, title) {
+      document.getElementById('results-title').textContent = title;
+      document.getElementById('results-badge').textContent = "Finding top matches...";
+      document.getElementById('pagination-controls').style.display = 'none';
+
+      try {
+        const response = await fetch('/api/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        // Render Table Headers (WITH MATCH SCORE PERCENTAGE)
+        document.getElementById('table-head').innerHTML = `
+          <tr>
+            <th style="width: 32%;">Restaurant</th>
+            <th style="width: 36%;">Cuisine</th>
+            <th style="width: 14%;">Rating</th>
+            <th style="width: 18%;">Match score</th>
+          </tr>
+        `;
+
+        const tbody = document.getElementById('table-body');
+        const emptyState = document.getElementById('empty-state');
+        tbody.innerHTML = '';
+
+        if (data.status === 'empty' || !data.results || data.results.length === 0) {
+          emptyState.style.display = 'block';
+          document.getElementById('results-badge').textContent = '0 Matches';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        document.getElementById('results-badge').textContent = `${data.results.length} Recommendations Found`;
+
+        data.results.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <div class="res-title">${item.restaurant_name}</div>
+              <div class="res-subtitle">📍 ${item.locality}, ${item.city} (${item.country}) &bull; ${item.avg_cost_for_two}</div>
+            </td>
+            <td>
+              <div class="res-cuisines-text">${item.cuisines}</div>
+            </td>
+            <td>
+              <span class="rating-tag">⭐ ${item.aggregate_rating.toFixed(1)}</span>
+            </td>
+            <td>
+              <div class="match-pct-tag">
+                <span>${item.match_score_pct}</span>
+                <div class="pct-track">
+                  <div class="pct-bar" style="width: ${item.match_score_val}%;"></div>
+                </div>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        console.error("Error executing recommendation search:", err);
+      }
+    }
+  </script>
+</body>
+</html>

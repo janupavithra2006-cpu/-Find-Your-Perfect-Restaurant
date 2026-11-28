@@ -1,0 +1,566 @@
+/*
+================================================================================
+Find Your Perfect Restaurant
+Design: Atmospheric Restaurant Dining & Warm Glassmorphism
+Harmonized with the 5-Second Restaurant Hero Loading Screen
+Key Palette:
+  - Background: /static/restaurant_clean_bg.jpg with warm vignette overlay
+  - Glass Paneling: rgba(23, 27, 36, 0.78) with backdrop-filter: blur(16px)
+  - Card Borders: rgba(255, 255, 255, 0.12) & subtle gold glow rgba(217, 119, 6, 0.3)
+  - Primary Accent: Amber Gold (#F59E0B & #D97706)
+  - Secondary Accent: Emerald Sage (#10B981)
+  - Text Primary: #FFFFFF & #F3F4F6
+  - Text Muted: #9CA3AF
+================================================================================
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,600&family=Mona+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+:root {
+  --bg-dark-overlay: rgba(15, 20, 28, 0.76);
+  --glass-card: rgba(20, 26, 38, 0.75);
+  --glass-card-hover: rgba(26, 34, 48, 0.85);
+  --glass-input: rgba(12, 17, 26, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-focus: #F59E0B;
+  
+  --color-gold: #F59E0B;
+  --color-gold-hover: #D97706;
+  --color-gold-glow: rgba(245, 158, 11, 0.35);
+  --color-gold-soft: rgba(245, 158, 11, 0.15);
+  
+  --color-emerald: #10B981;
+  --color-emerald-soft: rgba(16, 185, 129, 0.15);
+
+  --text-pure: #FFFFFF;
+  --text-main: #F3F4F6;
+  --text-muted: #9CA3AF;
+  --text-subtle: #6B7280;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-glass: 0 16px 36px rgba(0, 0, 0, 0.45);
+  --shadow-btn: 0 4px 16px rgba(245, 158, 11, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(rgba(14, 19, 27, 0.82), rgba(14, 19, 27, 0.88)),
+              url('/static/restaurant_clean_bg.jpg') center center / cover no-repeat fixed;
+  color: var(--text-main);
+  font-family: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* ==============================================================================
+   5-SECOND RESTAURANT HERO LOADING SCREEN
+   ============================================================================== */
+#splash-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(rgba(14, 19, 27, 0.65), rgba(14, 19, 27, 0.78)),
+              url('/static/restaurant_clean_bg.jpg') center center / cover no-repeat;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #FFFFFF;
+  text-align: center;
+  padding: 24px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.splash-content {
+  max-width: 820px;
+  margin: auto;
+}
+
+.splash-ornament {
+  font-size: 44px;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
+}
+
+.splash-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 66px;
+  letter-spacing: -0.5px;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.8);
+}
+
+.splash-subtitle {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 22px;
+  color: #F3F4F6;
+  margin-bottom: 36px;
+  line-height: 32px;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.progress-track {
+  width: 280px;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-sm);
+  margin: 0 auto 12px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #F59E0B, #FBBF24);
+  box-shadow: 0 0 12px var(--color-gold);
+  border-radius: var(--radius-sm);
+  transition: width 0.1s linear;
+}
+
+.splash-timer {
+  font-size: 13px;
+  color: #D1D5DB;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* ==============================================================================
+   TOP HEADER (MATCHING ATMOSPHERIC LUXURY THEME)
+   ============================================================================== */
+.top-header {
+  background: rgba(14, 19, 28, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 16px 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.header-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-icon {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, #F59E0B, #B45309);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 2px 10px var(--color-gold-glow);
+}
+
+.header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.3px;
+}
+
+.header-status-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-gold);
+  background: var(--color-gold-soft);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 5px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==============================================================================
+   MAIN DASHBOARD GRID LAYOUT
+   ============================================================================== */
+.dashboard-grid {
+  max-width: 1480px;
+  margin: 32px auto;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 410px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==============================================================================
+   LEFT SIDEBAR: GLASSMORPHISM CARD & TABS
+   ============================================================================== */
+.sidebar-glass-card {
+  background: var(--glass-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+  padding: 24px;
+  position: sticky;
+  top: 96px;
+}
+
+/* 3 Separate Mode Tabs */
+.mode-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.tab-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: rgba(12, 17, 26, 0.6);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.25s ease;
+  text-align: left;
+}
+
+.tab-btn:hover {
+  background: rgba(30, 40, 56, 0.7);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #FFFFFF;
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.3));
+  border-color: var(--color-gold);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px var(--color-gold-glow);
+}
+
+.tab-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+.tab-btn.active .tab-badge {
+  background-color: var(--color-gold);
+  color: #0F141C;
+  font-weight: 800;
+}
+
+/* Option Sections */
+.option-section {
+  display: none;
+}
+
+.option-section.active {
+  display: block;
+}
+
+.section-label-header {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.section-label-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+  line-height: 18px;
+}
+
+.form-field {
+  margin-bottom: 16px;
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-gold);
+  margin-bottom: 6px;
+}
+
+.field-input, .field-select {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #FFFFFF;
+  background: var(--glass-input);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.field-select option {
+  background: #141B26;
+  color: #FFFFFF;
+}
+
+.field-input:focus, .field-select:focus {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-glow);
+  background: rgba(18, 25, 38, 0.9);
+}
+
+.textarea-query {
+  resize: vertical;
+  min-height: 85px;
+  line-height: 22px;
+}
+
+.row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Luxury Amber Action Button */
+.btn-gold-action {
+  width: 100%;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: #0F141C;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow-btn);
+  transition: all 0.2s ease;
+}
+
+.btn-gold-action:hover {
+  background: linear-gradient(135deg, #FBBF24, #F59E0B);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--color-gold-glow);
+}
+
+.btn-gold-action:active {
+  transform: translateY(0);
+}
+
+/* ==============================================================================
+   RIGHT RESULTS GLASS CARD
+   ============================================================================== */
+.results-glass-card {
+  background: var(--glass-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+  padding: 28px;
+}
+
+.results-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--glass-border);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.results-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.results-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: #FBBF24;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 5px 16px;
+  border-radius: 999px;
+}
+
+/* Atmospheric Table Design */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.restaurants-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.restaurants-table th {
+  background: rgba(12, 17, 26, 0.7);
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.restaurants-table td {
+  padding: 16px 18px;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+  color: #E5E7EB;
+}
+
+.restaurants-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.res-title {
+  font-weight: 700;
+  color: #FFFFFF;
+  font-size: 16px;
+}
+
+.res-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.res-cuisines-text {
+  color: #D1D5DB;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.rating-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-gold-soft);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+/* Glowing Match Score Pill */
+.match-pct-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #34D399;
+  background: var(--color-emerald-soft);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.pct-track {
+  width: 44px;
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pct-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #34D399);
+}
+
+/* Pagination for All Restaurants */
+.pagination-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.btn-page {
+  background: var(--glass-input);
+  border: 1px solid var(--glass-border);
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: var(--color-gold);
+  color: #0F141C;
+  border-color: var(--color-gold);
+  box-shadow: var(--shadow-btn);
+}
+
+.btn-page:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.empty-view {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
