@@ -3,14 +3,19 @@
 Task 2: Restaurant Recommendation System - Web Backend (task2_app.py)
 ================================================================================
 
-Comprehensive Natural Language Processing & Precise Recommendation Engine:
-- Parses budget ranges: "between 300 to 700", "under 500", "below 400", "budget 300"
-- Parses ratings: "below 4.5", "under 4", "less than 4.5", "above 4.0", "4.0+", "rating 4.2"
-- Parses cuisines, cities, countries, and restaurant names
-- Enforces strict budget filtering and rating filtering so users NEVER see prices
-  or ratings outside their requested constraints.
-- When a user selects a specific restaurant in a city, that restaurant is used as the
-  reference anchor to find similar restaurants (or return that restaurant directly).
+Comprehensive Multi-Country, Currency-Aware Recommendation & Filtering Engine:
+1. Multi-Currency Aware Budget Filtering:
+   - When filtering across "All Countries" (Global), a budget range in rupees (₹)
+     is converted into the universal `Price range` tiers (1 to 4) standardized by the dataset,
+     ensuring restaurants from United States, United Kingdom, UAE, Australia, etc.
+     are included rather than eliminated by numerical currency mismatch.
+   - When filtering specifically for India, exact rupee values are checked.
+2. Unbiased Cuisine Scoring:
+   - When user leaves cuisine optional/blank, all cuisines are treated equally without
+     favoring any single region.
+3. Country diversity:
+   - When "All Countries" is selected, top recommendations represent diverse global
+     destinations matching the user's budget tier and rating criteria.
 """
 
 import re
@@ -75,14 +80,37 @@ popular_cuisines = sorted(list(all_cuisines_set))
 print(f"[*] Engine Ready: {len(clean_df)} restaurants, {len(countries_list)} countries, {len(all_cities)} cities.")
 
 
+def convert_inr_budget_to_price_tiers(min_cost, max_cost):
+    """
+    Maps an INR budget range into standardized Dataset .csv Price range tiers (1 to 4).
+    Dataset India distribution:
+      Tier 1: <= 350 Rs
+      Tier 2: 350 - 750 Rs
+      Tier 3: 750 - 1500 Rs
+      Tier 4: > 1500 Rs
+    """
+    tiers = set()
+    
+    # If no budget given, all tiers acceptable
+    if min_cost is None and max_cost is None:
+        return [1, 2, 3, 4]
+        
+    low = min_cost if min_cost is not None else 0
+    high = max_cost if max_cost is not None else 100000
+
+    if low <= 400 and high >= 50:
+        tiers.add(1)
+    if low <= 800 and high >= 350:
+        tiers.add(2)
+    if low <= 1600 and high >= 750:
+        tiers.add(3)
+    if high >= 1400:
+        tiers.add(4)
+        
+    return sorted(list(tiers)) if tiers else [1, 2, 3, 4]
+
+
 def parse_natural_language_query(text):
-    """
-    Advanced conversational query parser supporting:
-    - Budget: "between 300 to 700", "under 500", "below 600", "budget 400"
-    - Ratings: "below 4.5", "under 4.5", "less than 4.5", "above 4.0", "rating 4+"
-    - City / Country: "in Chennai", "in Bengaluru", "in New Delhi", "in India"
-    - Cuisines: "South Indian", "Italian", "Pizza", "Cafe", etc.
-    """
     text_lower = text.lower()
     extracted = {
         'cuisines': '',
@@ -96,7 +124,6 @@ def parse_natural_language_query(text):
     }
 
     # 1. Budget parsing
-    # Range: "between 300 to 700", "from 300 to 700", "300 - 700", "300 to 700"
     range_match = re.search(r'(?:between|from)?\s*(?:₹|rs\.?)?\s*([0-9]{2,5})\s*(?:to|-|and)\s*(?:₹|rs\.?)?\s*([0-9]{2,5})', text_lower)
     if range_match:
         val1 = int(range_match.group(1))
@@ -104,45 +131,37 @@ def parse_natural_language_query(text):
         extracted['min_cost'] = min(val1, val2)
         extracted['max_cost'] = max(val1, val2)
     else:
-        # Upper bound: "below 500", "under 700", "less than 600", "max 800", "budget 400"
         under_match = re.search(r'(?:below|under|less\s+than|upto|up\s+to|max|budget\s+is|budget\s+of|budget)\s*(?:₹|rs\.?)?\s*([0-9]{2,5})', text_lower)
         if under_match:
             extracted['max_cost'] = int(under_match.group(1))
         else:
-            # Lower bound: "above 500", "more than 400", "min 300"
             above_match = re.search(r'(?:above|more\s+than|min|at\s+least)\s*(?:₹|rs\.?)?\s*([0-9]{2,5})', text_lower)
             if above_match:
                 extracted['min_cost'] = int(above_match.group(1))
             else:
-                # Standalone budget mention: "300 rupees", "₹400", "500 rs"
                 standalone_match = re.search(r'(?:₹|rs\.?)\s*([0-9]{2,5})', text_lower)
                 if not standalone_match:
                     standalone_match = re.search(r'([0-9]{2,5})\s*(?:₹|rs\.?|rupees?)', text_lower)
                 if standalone_match:
                     extracted['max_cost'] = int(standalone_match.group(1))
 
-    # Check for direct price tier: "tier 2", "price range 1"
     tier_match = re.search(r'(?:tier|price\s*range)\s*([1-4])\b', text_lower)
     if tier_match:
         extracted['price_range'] = int(tier_match.group(1))
 
-    # 2. Rating parsing: "below 4.5", "under 4.5", "above 4.0", "4.0+", "rating 3.5"
-    # Upper bound rating (below / under / less than)
+    # 2. Rating parsing
     below_rating = re.search(r'(?:below|under|less\s+than|max|upto)\s*([0-4](?:\.[0-9])?)\s*(?:stars?|rating)?', text_lower)
     if below_rating:
         val = float(below_rating.group(1))
-        # Ensure it's not confused with cost like "below 500"
         if val <= 5.0:
             extracted['max_rating'] = val
 
-    # Lower bound rating (above / more than / at least / +)
     above_rating = re.search(r'(?:above|more\s+than|at\s+least|min)\s*([0-4](?:\.[0-9])?)\s*(?:stars?|rating)?', text_lower)
     if above_rating:
         val = float(above_rating.group(1))
         if val <= 5.0:
             extracted['min_rating'] = val
 
-    # Direct rating mentions if neither above/below was caught
     if extracted['min_rating'] is None and extracted['max_rating'] is None:
         plus_rating = re.search(r'([0-4](?:\.[0-9])?)\s*(?:\+|or\s+above)\s*(?:stars?|rating)?', text_lower)
         if plus_rating:
@@ -178,13 +197,11 @@ def parse_natural_language_query(text):
     if detected_cuisines:
         extracted['cuisines'] = ', '.join(detected_cuisines)
     else:
-        # Strip query stopwords and use remaining words as food preference
         cleaned = re.sub(
             r'\b(i|want|need|show|any|find|restaurants?|place|places|food|in|with|budget|cost|between|to|and|below|under|above|rating|stars?|less|more|than|tier|price|range|rs|rupees?|₹)\b',
             ' ',
             text_lower
         )
-        # Also strip digits
         cleaned = re.sub(r'\b\d+(\.\d+)?\b', ' ', cleaned)
         remaining = ' '.join(cleaned.split()).strip()
         extracted['cuisines'] = remaining.title() if remaining else ''
@@ -276,7 +293,7 @@ def api_recommend():
         if city.lower() == 'bengaluru':
             city = 'Bangalore'
 
-        # Budget / Cost filtering
+        # Budget parsing
         min_cost = data.get('min_cost')
         max_cost = data.get('max_cost')
         if min_cost is None:
@@ -317,42 +334,44 @@ def api_recommend():
 
         candidates = clean_df.copy()
 
-        # Strict Country filter
-        if country and country != 'All':
+        # 1. Country & City filtering
+        is_global = (not country or country.lower() == 'all')
+        if not is_global:
             candidates = candidates[candidates['Country'].str.lower() == country.lower()]
 
-        # Strict City filter
         if city:
             candidates = candidates[candidates['City'].str.lower() == city.lower()]
 
-        # Strict specific restaurant filter: if user picks an available restaurant in city
-        target_restaurant_anchor = None
+        # 2. Specific restaurant anchor
         if selected_restaurant:
             rest_matches = candidates[candidates['Restaurant Name'].str.lower() == selected_restaurant.lower()]
             if not rest_matches.empty:
-                target_restaurant_anchor = rest_matches.iloc[0]
-                # If cuisines weren't explicitly provided, use anchor restaurant cuisines
+                anchor = rest_matches.iloc[0]
                 if not cuisines:
-                    cuisines = target_restaurant_anchor['Cuisines']
+                    cuisines = anchor['Cuisines']
 
-        # Map budget tier to cost range if tier was picked but min/max cost wasn't specified
-        if price_range is not None and min_cost is None and max_cost is None:
-            if price_range == 1:
-                min_cost, max_cost = 0, 350
-            elif price_range == 2:
-                min_cost, max_cost = 351, 750
-            elif price_range == 3:
-                min_cost, max_cost = 751, 1400
-            elif price_range == 4:
-                min_cost = 1401
+        # 3. Budget / Cost filtering (Multi-Currency Aware)
+        # If user is filtering globally across all countries, budget in ₹ maps to price tiers (1 to 4)
+        # so US, UK, UAE, etc. are NOT eliminated by currency unit difference!
+        if is_global:
+            if price_range is not None:
+                candidates = candidates[candidates['Price range'] == int(price_range)]
+            elif min_cost is not None or max_cost is not None:
+                valid_tiers = convert_inr_budget_to_price_tiers(min_cost, max_cost)
+                candidates = candidates[candidates['Price range'].isin(valid_tiers)]
+        else:
+            # If specific country like India is chosen, apply numerical cost filter
+            if country.lower() == 'india':
+                if min_cost is not None:
+                    candidates = candidates[candidates['Average Cost for two'] >= float(min_cost)]
+                if max_cost is not None:
+                    candidates = candidates[candidates['Average Cost for two'] <= float(max_cost)]
+            else:
+                # For non-India countries with their own currencies, use Price range mapping
+                if price_range is not None:
+                    candidates = candidates[candidates['Price range'] == int(price_range)]
 
-        # Strict Cost filtering
-        if min_cost is not None:
-            candidates = candidates[candidates['Average Cost for two'] >= float(min_cost)]
-        if max_cost is not None:
-            candidates = candidates[candidates['Average Cost for two'] <= float(max_cost)]
-
-        # Strict Rating filtering
+        # 4. Strict Rating filtering
         if min_rating is not None and float(min_rating) > 0.0:
             candidates = candidates[candidates['Aggregate rating'] >= float(min_rating)]
         if max_rating is not None:
@@ -361,48 +380,54 @@ def api_recommend():
         if candidates.empty:
             return jsonify({
                 'status': 'empty',
-                'message': 'No matching restaurants found for the specified criteria.',
+                'message': 'No matching restaurants found in Dataset .csv for the specified criteria.',
                 'results': []
             })
 
-        # Content-based similarity calculation
-        if not cuisines:
-            cuisines = 'Indian, Continental, Fast Food'
+        # 5. Content-Based TF-IDF Recommendation
+        # When cuisine is given, compute cosine similarity to user cuisine.
+        # When cuisine is empty / all, sort by rating and diversity across countries.
+        if cuisines.strip():
+            preferences = {
+                'cuisines': cuisines,
+                'price_range': None,
+                'city': None,
+                'min_rating': None,
+                'max_rating': None,
+                'has_online_delivery': None,
+                'has_table_booking': None,
+                'exclude_unrated': False
+            }
 
-        preferences = {
-            'cuisines': cuisines,
-            'price_range': None,
-            'city': None,
-            'min_rating': None,
-            'max_rating': None,
-            'has_online_delivery': None,
-            'has_table_booking': None,
-            'exclude_unrated': False
-        }
-
-        recs_df = step_5_generate_recommendations(
-            preferences=preferences,
-            df=candidates,
-            vectorizer=vectorizer,
-            tfidf_matrix=tfidf_matrix,
-            top_n=top_n
-        )
+            recs_df = step_5_generate_recommendations(
+                preferences=preferences,
+                df=candidates,
+                vectorizer=vectorizer,
+                tfidf_matrix=tfidf_matrix,
+                top_n=top_n * 2
+            )
+        else:
+            # Neutral global query: score purely on customer rating quality
+            recs_df = candidates.sort_values(by=['Aggregate rating', 'Votes'], ascending=False).head(top_n * 2).copy()
+            recs_df['Similarity_Score'] = 0.85
+            recs_df['Match_Score'] = (0.35 * 0.85) + (0.65 * (recs_df['Aggregate rating'] / 5.0))
 
         if recs_df.empty:
-            # Fallback directly to candidate rows sorted by rating
             recs_df = candidates.sort_values(by=['Aggregate rating', 'Votes'], ascending=False).head(top_n).copy()
             recs_df['Similarity_Score'] = 0.50
             recs_df['Match_Score'] = recs_df['Aggregate rating'] / 5.0
 
-        # If user explicitly selected a restaurant, ensure it ranks right at the top
-        if selected_restaurant:
-            exact_pick = candidates[candidates['Restaurant Name'].str.lower() == selected_restaurant.lower()]
-            if not exact_pick.empty:
-                pick_row = exact_pick.iloc[0].to_dict()
-                pick_row['Similarity_Score'] = 1.0
-                pick_row['Match_Score'] = 0.98
-                pick_df = pd.DataFrame([pick_row])
-                recs_df = pd.concat([pick_df, recs_df[recs_df['Restaurant Name'].str.lower() != selected_restaurant.lower()]]).head(top_n)
+        # If user searched globally with All Countries, ensure diverse international representation in top picks
+        if is_global and len(candidates['Country'].unique()) > 1:
+            # Group by Country to give balanced top picks from different countries
+            diverse_list = []
+            grouped = recs_df.groupby('Country', sort=False)
+            max_per_country = max(2, top_n // len(grouped))
+            for _, group in grouped:
+                diverse_list.append(group.head(max_per_country))
+            recs_df = pd.concat(diverse_list).sort_values(by=['Match_Score', 'Aggregate rating'], ascending=False).head(top_n)
+        else:
+            recs_df = recs_df.head(top_n)
 
         results = []
         for _, row in recs_df.iterrows():
@@ -417,8 +442,8 @@ def api_recommend():
             match_pct = int(round(float(match_score_val) * 100))
             if match_pct > 99:
                 match_pct = 99
-            elif match_pct < 20:
-                match_pct = 20
+            elif match_pct < 25:
+                match_pct = 25
 
             results.append({
                 'restaurant_name': row['Restaurant Name'],
@@ -442,9 +467,9 @@ def api_recommend():
                 'max_cost': max_cost,
                 'min_rating': min_rating,
                 'max_rating': max_rating,
-                'city': city,
-                'country': country,
-                'cuisines': cuisines
+                'city': city or 'All Cities',
+                'country': country or 'All Countries',
+                'cuisines': cuisines or 'All Cuisines'
             },
             'results': results
         })
