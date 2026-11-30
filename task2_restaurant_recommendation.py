@@ -187,7 +187,7 @@ def step_5_generate_recommendations(
 ):
     """
     Step 5: Generate recommendations matching user preferences.
-    Uses Cosine Similarity + Normalized Rating + Price Alignment.
+    Uses Cosine Similarity + Normalized Rating + Strict Budget/Rating Constraints.
     """
     candidates = df.copy()
 
@@ -195,8 +195,25 @@ def step_5_generate_recommendations(
     if preferences.get('exclude_unrated', True):
         candidates = candidates[candidates['Is_Rated'] == True]
 
-    if preferences.get('min_rating', 0.0) > 0.0:
+    # Rating filter: minimum and maximum bounds
+    if preferences.get('min_rating') is not None and preferences.get('min_rating', 0.0) > 0.0:
         candidates = candidates[candidates['Aggregate rating'] >= preferences['min_rating']]
+
+    if preferences.get('max_rating') is not None:
+        candidates = candidates[candidates['Aggregate rating'] <= preferences['max_rating']]
+
+    # Budget / Cost filtering (Strict direct rupee amounts or price range)
+    if preferences.get('min_cost') is not None:
+        candidates = candidates[candidates['Average Cost for two'] >= preferences['min_cost']]
+
+    if preferences.get('max_cost') is not None:
+        candidates = candidates[candidates['Average Cost for two'] <= preferences['max_cost']]
+
+    # Strict Price Tier filtering if specified
+    if preferences.get('price_range') is not None and preferences.get('price_range') not in ['Any', '']:
+        target_pr = int(preferences['price_range'])
+        # If user explicitly selected a price tier, strictly enforce it
+        candidates = candidates[candidates['Price range'] == target_pr]
 
     if preferences.get('city'):
         candidates = candidates[candidates['City'].str.lower() == preferences['city'].lower()]

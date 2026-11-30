@@ -25,7 +25,7 @@
   </div>
 
   <!-- ========================================================================
-       MAIN DASHBOARD (COHESIVE RESTAURANT GLASSMORPHISM DESIGN)
+       MAIN DASHBOARD
        ======================================================================== -->
   <div id="main-content" style="opacity: 0; transition: opacity 0.5s ease;">
     
@@ -44,7 +44,7 @@
     <!-- Main 2-Column Grid -->
     <div class="dashboard-grid">
       
-      <!-- LEFT SIDEBAR: SEPARATED OPTIONS IN GLASS CARD -->
+      <!-- LEFT SIDEBAR: SEPARATED OPTIONS -->
       <aside class="sidebar-glass-card">
         
         <!-- 3 Distinct Mode Options -->
@@ -83,12 +83,12 @@
         <!-- OPTION 2: SEARCH BAR (NATURAL LANGUAGE) -->
         <div id="section-search" class="option-section">
           <h3 class="section-label-header">Search in Your Words</h3>
-          <p class="section-label-sub">Enter your budget, desired food, or rating in plain words.</p>
+          <p class="section-label-sub">Ask about restaurants in any way (e.g. "budget between 300 to 700", "show any restaurant below 4.5 rating in Chennai").</p>
 
           <form id="form-natural-search" onsubmit="event.preventDefault(); submitNaturalSearch();">
             <div class="form-field">
               <label class="field-label" for="natural-query-input">Describe what you are looking for</label>
-              <textarea id="natural-query-input" class="field-input textarea-query" placeholder="e.g. I want South Indian food, my budget is ₹300, and I prefer highly rated restaurants.">I want South Indian food, my budget is ₹300, and I prefer highly rated restaurants.</textarea>
+              <textarea id="natural-query-input" class="field-input textarea-query" placeholder="e.g. Show restaurants in Chennai with budget between 300 to 700 or rating below 4.5">Show restaurants in Chennai with budget between 300 to 700 and rating below 4.5</textarea>
             </div>
 
             <button type="submit" class="btn-gold-action">
@@ -124,7 +124,7 @@
 
             <!-- Restaurant in selected city -->
             <div class="form-field">
-              <label class="field-label" for="pref-restaurant">Available Restaurant in City</label>
+              <label class="field-label" for="pref-restaurant">Available Restaurant in City (Optional)</label>
               <select id="pref-restaurant" class="field-select">
                 <option value="">All Restaurants in City</option>
               </select>
@@ -132,31 +132,42 @@
 
             <!-- Cuisine -->
             <div class="form-field">
-              <label class="field-label" for="pref-cuisine">Preferred Cuisine</label>
-              <input type="text" id="pref-cuisine" class="field-input" placeholder="e.g. South Indian, Chinese, Italian" value="South Indian">
+              <label class="field-label" for="pref-cuisine">Preferred Cuisine (Optional)</label>
+              <input type="text" id="pref-cuisine" class="field-input" placeholder="e.g. South Indian, Italian, Fast Food, All">
             </div>
 
-            <!-- Budget & Rating -->
-            <div class="row-2col">
-              <div class="form-field">
-                <label class="field-label" for="pref-price">Budget Tier</label>
-                <select id="pref-price" class="field-select">
-                  <option value="Any">Any Budget</option>
-                  <option value="1">Tier 1 (₹100–₹350)</option>
-                  <option value="2">Tier 2 (₹400–₹700)</option>
-                  <option value="3">Tier 3 (₹800–₹1400)</option>
-                  <option value="4">Tier 4 (Luxury)</option>
-                </select>
+            <!-- Budget Range (Min & Max Cost) -->
+            <div class="form-field">
+              <label class="field-label">Budget Range (Cost for Two in ₹)</label>
+              <div class="row-2col">
+                <input type="number" id="pref-min-cost" class="field-input" placeholder="Min ₹ (e.g. 300)" value="300" min="0">
+                <input type="number" id="pref-max-cost" class="field-input" placeholder="Max ₹ (e.g. 700)" value="700" min="0">
               </div>
+            </div>
 
-              <div class="form-field">
-                <label class="field-label" for="pref-rating">Rating</label>
-                <select id="pref-rating" class="field-select">
-                  <option value="0.0">Any Rating</option>
-                  <option value="3.5">3.5 or above</option>
-                  <option value="4.0" selected>4.0 or above</option>
-                  <option value="4.5">4.5 or above</option>
-                </select>
+            <!-- Rating Filter Range (Min & Max Rating) -->
+            <div class="form-field">
+              <label class="field-label">Rating Filter</label>
+              <div class="row-2col">
+                <div>
+                  <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 2px;">Min Rating</span>
+                  <select id="pref-min-rating" class="field-select">
+                    <option value="" selected>Any Min</option>
+                    <option value="3.0">3.0 or above</option>
+                    <option value="3.5">3.5 or above</option>
+                    <option value="4.0">4.0 or above</option>
+                    <option value="4.5">4.5 or above</option>
+                  </select>
+                </div>
+                <div>
+                  <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 2px;">Max Rating</span>
+                  <select id="pref-max-rating" class="field-select">
+                    <option value="" selected>Any Max (up to 5.0)</option>
+                    <option value="4.5">Below 4.5</option>
+                    <option value="4.0">Below 4.0</option>
+                    <option value="3.5">Below 3.5</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -198,7 +209,7 @@
         <div id="empty-state" class="empty-view" style="display: none;">
           <h3 style="color: #FFFFFF;">No matching restaurants found in Dataset .csv</h3>
           <p style="font-size: 14px; margin-top: 6px; color: var(--text-muted);">
-            Try choosing 'All Cities' or broadening your budget and rating preferences.
+            Try widening your budget range or adjusting your rating filters.
           </p>
         </div>
 
@@ -238,7 +249,7 @@
           splashScreen.style.display = 'none';
           mainContent.style.opacity = '1';
           initCities('India');
-          loadAllRestaurants(1); // Load All Restaurants initially without match score
+          loadAllRestaurants(1);
         }, 500);
       }
     }, intervalMs);
@@ -307,7 +318,7 @@
       }
     });
 
-    // 4. OPTION 1: Load All Restaurants (NO percentage column here)
+    // 4. OPTION 1: Load All Restaurants
     async function loadAllRestaurants(page = 1) {
       currentPage = page;
       const searchKeyword = document.getElementById('all-search-input').value.trim();
@@ -319,7 +330,6 @@
         const data = await res.json();
         totalPages = data.total_pages || 1;
 
-        // Render Clean Headers (WITHOUT Match Score)
         document.getElementById('table-head').innerHTML = `
           <tr>
             <th style="width: 38%;">Restaurant</th>
@@ -363,7 +373,6 @@
           tbody.appendChild(tr);
         });
 
-        // Setup Pagination Controls
         document.getElementById('pagination-controls').style.display = totalPages > 1 ? 'flex' : 'none';
         document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${totalPages}`;
         document.getElementById('btn-prev-page').disabled = currentPage <= 1;
@@ -395,18 +404,26 @@
 
     // 6. OPTION 3: Preferences Filter Search
     async function submitPreferences() {
+      const minCostVal = document.getElementById('pref-min-cost').value;
+      const maxCostVal = document.getElementById('pref-max-cost').value;
+      const minRatingVal = document.getElementById('pref-min-rating').value;
+      const maxRatingVal = document.getElementById('pref-max-rating').value;
+
       const payload = {
         country: prefCountry.value,
         city: prefCity.value,
         selected_restaurant: prefRest.value,
         cuisines: document.getElementById('pref-cuisine').value.trim(),
-        price_range: document.getElementById('pref-price').value,
-        min_rating: parseFloat(document.getElementById('pref-rating').value)
+        min_cost: minCostVal !== '' ? parseFloat(minCostVal) : null,
+        max_cost: maxCostVal !== '' ? parseFloat(maxCostVal) : null,
+        min_rating: minRatingVal !== '' ? parseFloat(minRatingVal) : null,
+        max_rating: maxRatingVal !== '' ? parseFloat(maxRatingVal) : null
       };
-      runRecommendationSearch(payload, "Recommended Restaurants");
+
+      runRecommendationSearch(payload, "Filtered Recommendations");
     }
 
-    // 7. Core Recommendation Caller (Calculates and displays Match Score % ONLY here)
+    // 7. Core Recommendation Caller
     async function runRecommendationSearch(payload, title) {
       document.getElementById('results-title').textContent = title;
       document.getElementById('results-badge').textContent = "Finding top matches...";
@@ -421,7 +438,6 @@
 
         const data = await response.json();
 
-        // Render Table Headers (WITH MATCH SCORE PERCENTAGE)
         document.getElementById('table-head').innerHTML = `
           <tr>
             <th style="width: 32%;">Restaurant</th>
