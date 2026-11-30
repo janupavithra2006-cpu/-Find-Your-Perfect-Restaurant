@@ -219,8 +219,13 @@
   </div>
 
   <script>
-    const countryCitiesMap = {{ country_cities_map | tojson }};
-    let currentMode = 'all';
+    <script id="country-cities-data" type="application/json">
+      {{ country_cities_map | tojson | safe }}
+    </script>
+
+    <script>
+      const countryCitiesMap = JSON.parse(document.getElementById('country-cities-data').textContent);
+      let currentMode = 'all';
     let currentPage = 1;
     let totalPages = 1;
 
